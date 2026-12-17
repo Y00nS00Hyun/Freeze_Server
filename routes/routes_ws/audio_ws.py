@@ -106,7 +106,7 @@ async def audio_ws(websocket: WebSocket):
         - Whisper 음성 인식
         - 위험 감지 및 브로드캐스트
     """
-    global _focus_until_ms
+    global _focus_until_ms, last_direction, last_updated_ms
     
     try:
         await websocket.accept()
