@@ -21,8 +21,10 @@ from faster_whisper import WhisperModel
 # ========= Config (env-overridable) =========
 MODEL_NAME       = os.getenv("WHISPER_MODEL", "small")       # 최종 전사용
 FAST_MODEL_NAME  = os.getenv("WHISPER_FAST_MODEL", "small")   # 부분 전사용(저지연)
-# faster-whisper 연산 타입 (CPU: int8_float16 권장 / GPU: float16 권장)
-COMPUTE_TYPE     = os.getenv("WHISPER_COMPUTE", "int8_float16")
+# faster-whisper 연산 타입: 환경변수가 있으면 그 값, 없으면 CPU=int8 / GPU=int8_float16
+# (int8_float16은 CPU에서 지원되지 않아 모델 로드 때 ValueError가 난다)
+_DEVICE          = "cuda" if torch.cuda.is_available() else "cpu"
+COMPUTE_TYPE     = os.getenv("WHISPER_COMPUTE", "int8_float16" if _DEVICE == "cuda" else "int8")
 COMPUTE_TYPE_FAST= os.getenv("WHISPER_COMPUTE_FAST", COMPUTE_TYPE)
 
 NO_SPEECH_THR    = float(os.getenv("WHISPER_NO_SPEECH_THR", "0.6"))   # (참고: openai-whisper 전용이었음)
@@ -81,7 +83,6 @@ POST_CORRECT_MAP: Dict[str,str] = {
 }
 
 # ========= Model (lazy, single instance) =========
-_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 _model_final = None
 _model_live  = None
 
