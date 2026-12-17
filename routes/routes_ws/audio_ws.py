@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
 from yamnet_module import classify_sound_with_confidence
 from whisper_module import transcribe_audio_wav_bytes
-from danger_check import is_significant_group
+from danger_check import DBFS_FLOOR
 from runtime import (
     DOMAIN_HINT, NAMES_HINTS, WHISPER_ASYNC,
     state_lock, now_ms, broadcast_info, VIBRATE_MS,
@@ -204,6 +204,7 @@ async def audio_ws(websocket: WebSocket):
         raw_idx = -1
         raw_label = ""
         raw_conf = 0.0
+        is_danger = False
         
         # === YAMNet 분류 ===
         try:
@@ -219,6 +220,7 @@ async def audio_ws(websocket: WebSocket):
                 raw_idx = int(result.get("raw_idx", -1))
                 raw_label = str(result.get("raw_label", ""))
                 raw_conf = float(result.get("raw_conf", 0.0))
+                is_danger = bool(result.get("is_danger", False))
                 
                 print(
                     f"[YAMNET] label={group_label} g_conf={group_conf:.3f} "
@@ -305,7 +307,8 @@ async def audio_ws(websocket: WebSocket):
         
         # === 위험/정보 브로드캐스트 ===
         try:
-            significant = is_significant_group(group_label, group_conf, dbfs)
+            # 위험 여부는 YAMNet 판정(is_danger)을 쓰고, 너무 작은 소리(DBFS_FLOOR 미만)는 제외한다
+            significant = is_danger and dbfs >= DBFS_FLOOR
             await broadcast_info(
                 direction=last_direction, group_label=group_label,
                 group_conf=group_conf, dbfs=dbfs,
