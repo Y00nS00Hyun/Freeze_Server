@@ -386,14 +386,13 @@ async def _broadcast_to_app_hub(payload: dict, topic: Optional[str] = None):
         else:
             payload[k] = _to_plain(v)
 
-    # 🔧 import 경로를 절대 경로 → 패키지 순으로 시도 (환경에 따라 다를 수 있어서)
+    # 앱 허브는 routes/routes_ws/utils.py에 있다(routes → runtime 순환 import를 피하려고 함수 안에서 import).
+    # 가져오지 못하면 앱 전송만 건너뛴다 — 호출한 broadcast_info의 ESP32 진동은 계속 진행된다.
     try:
-        from routes.routes_ws import app_broadcast_json  # FREEZE/app.py 기준
-    except Exception:
-        try:
-            from .routes.routes_ws import app_broadcast_json  # freeze/runtime.py 기준 패키지
-        except Exception:
-            from freeze.routes.routes_ws import app_broadcast_json  # 모듈 이름이 freeze인 경우
+        from routes.routes_ws.utils import app_broadcast_json
+    except Exception as e:
+        clog("[APP broadcast import error]", e)
+        return
 
     try:
         eff_topic = str(topic or payload.get("topic") or WS_TOPIC)
