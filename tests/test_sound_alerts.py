@@ -9,6 +9,7 @@ import struct
 import sys
 
 import numpy as np
+import pytest
 
 import fakes
 import runtime
@@ -100,6 +101,34 @@ def test_angle_message_sets_vibration_direction(freeze_app):
 
     vibrate = asyncio.run(scenario())
     assert vibrate["angle"] == 270
+
+
+@pytest.mark.parametrize(
+    ("direction", "expected"),
+    [(-1, -1), (-90, -1), (None, -1), ("?", -1), (0, 0), (90, 90), (359, 359), (360, 0), (450, 90)],
+)
+def test_norm_direction_keeps_unknown_as_minus_one(direction, expected):
+    """음수(방향 모름)는 -1 로 두고, 0 이상은 0~359 로 맞춘다."""
+    assert runtime._norm_direction(direction) == expected
+
+
+def test_unknown_direction_goes_to_app_as_minus_one_and_esp32_uses_fallback(freeze_app, monkeypatch):
+    """방향을 모르면 앱에는 -1 을 보내고, ESP32 진동은 ANGLE_FALLBACK 방향으로 낸다."""
+    monkeypatch.setattr(runtime, "ANGLE_FALLBACK", 180)  # 기본값 0 과 구분되는 값
+    fakes.STATE.yamnet_scores = {"Siren": 0.9}
+
+    async def scenario():
+        async with freeze_connections(freeze_app) as (app_ws, esp_ws, audio):
+            await audio.send_bytes(raw_frame())  # 방향 정보 없는 RAW 프레임, 각도 메시지도 보내지 않음
+            event = await app_ws.wait_for(is_yamnet_event)
+            vibrate = await esp_ws.wait_for(lambda m: m.get("t") == "vibrate")
+            danger = await esp_ws.wait_for(lambda m: m.get("t") == "danger")
+            return event, vibrate, danger
+
+    event, vibrate, danger = asyncio.run(scenario())
+    assert (event["event"], event["direction"], event["angle"]) == ("danger", -1, -1)
+    assert vibrate["angle"] == 180
+    assert danger["dir"] == 180
 
 
 def test_quiet_siren_below_dbfs_floor_does_not_vibrate(freeze_app):

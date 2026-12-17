@@ -404,6 +404,8 @@ def _norm_direction(direction: Optional[int]) -> int:
     try:
         if direction is None:
             return -1
+        if int(direction) < 0:  # 음수는 "방향 모름" — % 360 으로 359가 되지 않도록 -1 그대로
+            return -1
         ang = int(direction) % 360
         if 0 <= ang < 360:
             return ang
