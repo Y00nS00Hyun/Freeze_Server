@@ -49,7 +49,7 @@ CAPTURE_TRIGGERS: List[str] = [
 ]
 
 # ---- One-shot event capture window ----
-TRIGGER_ONLY        = os.getenv("WHISPER_TRIGGER_ONLY", "true").lower() == "true"
+TRIGGER_ONLY        = os.getenv("WHISPER_TRIGGER_ONLY", "false").lower() == "true"
 EVENT_TOTAL_SEC     = float(os.getenv("WHISPER_EVENT_TOTAL_SEC", "3.0"))   # 총 3초
 EVENT_PRE_SEC       = float(os.getenv("WHISPER_EVENT_PRE_SEC",   "1.0"))   # 프리롤 1초
 VAD_DBFS_GATE       = float(os.getenv("WHISPER_DBFS_GATE",       "-55.0")) # 이하면 무음
